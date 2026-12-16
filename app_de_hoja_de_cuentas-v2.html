@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Hoja de Cuentas — Registro Rápido de Gastos</title>
+  <!-- Tailwind CSS CDN para estilos modernos y responsivos -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Ajustes sutiles de accesibilidad, barras de desplazamiento y transiciones */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Animación suave para notificaciones toast */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Barra superior de navegación y acciones globales -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Identidad de la app -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm font-bold text-lg">
+          $
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Hoja de Cuentas</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Registro diario rápido y privado</p>
+        </div>
+      </div>
+
+      <!-- Controles globales: Modo Privacidad, Categorías y Respaldo de Datos -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Botón de Modo Privacidad (Ocultar / Mostrar saldos) -->
+        <button
+          id="btnTogglePrivacy"
+          type="button"
+          onclick="togglePrivacyMode()"
+          aria-pressed="false"
+          title="Ocultar o mostrar montos y saldos"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 active:scale-[0.98] transition cursor-pointer shadow-2xs"
+        >
+          <!-- Ícono ojo abierto (visible por defecto) -->
+          <svg id="iconEyeOpen" class="w-4 h-4 text-indigo-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <!-- Ícono ojo tachado (cuando los montos están ocultos) -->
+          <svg id="iconEyeClosed" class="w-4 h-4 text-amber-600 shrink-0 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+          </svg>
+          <span id="privacyBtnLabel">Ocultar saldos</span>
+        </button>
+
+        <!-- Botón Gestor de Categorías -->
+        <button
+          type="button"
+          onclick="openModal('modalCategories')"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+        >
+          <span>🏷️</span>
+          <span>Categorías</span>
+        </button>
+
+        <!-- Botón Datos / Respaldo -->
+        <button
+          type="button"
+          onclick="openModal('modalData')"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+        >
+          <span>💾</span>
+          <span>Datos</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- 1. SECCIÓN DE CARGA RÁPIDA SUPERIOR -->
+    <section aria-labelledby="quick-add-heading" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="quick-add-heading" class="text-sm font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Carga rápida de gasto
+        </h2>
+        <span class="text-xs text-slate-400 hidden sm:inline">Presioná <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600 font-mono">Enter</kbd> para guardar al instante</span>
+      </div>
+
+      <form id="quickAddForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <!-- Fecha -->
+        <div class="sm:col-span-2">
+          <label for="inputDate" class="block text-xs font-medium text-slate-600 mb-1">Fecha</label>
+          <input
+            type="date"
+            id="inputDate"
+            required
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <!-- Descripción -->
+        <div class="sm:col-span-4">
+          <label for="inputDesc" class="block text-xs font-medium text-slate-600 mb-1">Descripción</label>
+          <input
+            type="text"
+            id="inputDesc"
+            placeholder="Ej: Compra verdulería, SUBE, Café..."
+            required
+            autocomplete="off"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <!-- Monto -->
+        <div class="sm:col-span-2">
+          <label for="inputAmount" class="block text-xs font-medium text-slate-600 mb-1">Monto ($)</label>
+          <input
+            type="number"
+            id="inputAmount"
+            step="0.01"
+            min="0.01"
+            placeholder="0.00"
+            required
+            inputmode="decimal"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <!-- Categoría -->
+        <div class="sm:col-span-2">
+          <label for="inputCategory" class="block text-xs font-medium text-slate-600 mb-1">Categoría</label>
+          <select
+            id="inputCategory"
+            required
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+          ></select>
+        </div>
+
+        <!-- Botón Guardar -->
+        <div class="sm:col-span-2">
+          <button
+            type="submit"
+            class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm py-2.5 px-4 shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span>+ Agregar</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. TARJETAS DE RESUMEN (KPIs) -->
+    <section aria-label="Resumen de gastos" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- Total Gastado -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-500">Total gastado</span>
+          <button
+            type="button"
+            onclick="togglePrivacyMode()"
+            aria-label="Alternar visibilidad de saldos"
+            title="Ocultar o mostrar montos"
+            class="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 privacy-mini-icon-open" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <svg class="w-4 h-4 privacy-mini-icon-closed hidden text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+          </button>
+        </div>
+        <p id="kpiTotal" class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums mt-1.5 truncate">$0,00</p>
+        <span id="kpiPeriodLabel" class="text-[11px] text-slate-400 mt-1">Período seleccionado</span>
+      </div>
+
+      <!-- Cantidad de movimientos -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+        <span class="text-xs font-medium text-slate-500">Movimientos</span>
+        <p id="kpiCount" class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums mt-1.5">0</p>
+        <span class="text-[11px] text-slate-400 mt-1">Registros filtrados</span>
+      </div>
+
+      <!-- Promedio por gasto -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+        <span class="text-xs font-medium text-slate-500">Promedio por gasto</span>
+        <p id="kpiAverage" class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums mt-1.5 truncate">$0,00</p>
+        <span class="text-[11px] text-slate-400 mt-1">Ticket medio</span>
+      </div>
+
+      <!-- Categoría principal -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+        <span class="text-xs font-medium text-slate-500">Mayor gasto</span>
+        <p id="kpiTopCategory" class="text-base sm:text-lg font-bold text-slate-900 mt-1.5 truncate">—</p>
+        <span id="kpiTopCategorySub" class="text-[11px] text-slate-400 mt-1 tabular-nums">Sin datos aún</span>
+      </div>
+    </section>
+
+    <!-- 3. DESGLOSE POR CATEGORÍA + LISTADO Y FILTROS -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Panel Izquierdo: Desglose interactivo por categoría -->
+      <section aria-labelledby="breakdown-heading" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="breakdown-heading" class="text-sm font-semibold text-slate-800">Desglose por categoría</h2>
+          <button
+            id="btnClearCatFilter"
+            type="button"
+            onclick="setCategoryFilter('all')"
+            class="hidden text-xs font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer"
+          >
+            Ver todas
+          </button>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">Tocá una categoría para filtrar los movimientos.</p>
+
+        <div id="categoryBreakdownList" class="space-y-3">
+          <!-- Renderizado dinámicamente por JS -->
+        </div>
+      </section>
+
+      <!-- Panel Derecho: Filtros y Tabla / Lista de Movimientos -->
+      <section aria-labelledby="movements-heading" class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="movements-heading" class="text-sm font-semibold text-slate-800">Movimientos registrados</h2>
+          <button
+            type="button"
+            onclick="exportCSV()"
+            class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+          >
+            <span>📥</span>
+            <span>Exportar CSV</span>
+          </button>
+        </div>
+
+        <!-- Barra de filtros -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <!-- Buscador por texto -->
+          <div class="sm:col-span-5 relative">
+            <input
+              type="search"
+              id="filterSearch"
+              placeholder="Buscar descripción..."
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white pl-9 pr-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+
+          <!-- Filtro por período -->
+          <div class="sm:col-span-4">
+            <select
+              id="filterPeriod"
+              aria-label="Filtrar por período"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="thisMonth">Este mes</option>
+              <option value="lastMonth">Mes pasado</option>
+              <option value="last30">Últimos 30 días</option>
+              <option value="all">Todo el historial</option>
+              <option value="custom">Rango personalizado</option>
+            </select>
+          </div>
+
+          <!-- Filtro por categoría -->
+          <div class="sm:col-span-3">
+            <select
+              id="filterCategory"
+              aria-label="Filtrar por categoría"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="all">Todas las categorías</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Rango de fechas personalizado (visible solo si filterPeriod === 'custom') -->
+        <div id="customDateRangeBox" class="hidden grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <label for="filterDateFrom" class="block text-xs font-medium text-slate-600 mb-1">Desde</label>
+            <input type="date" id="filterDateFrom" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800" />
+          </div>
+          <div>
+            <label for="filterDateTo" class="block text-xs font-medium text-slate-600 mb-1">Hasta</label>
+            <input type="date" id="filterDateTo" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800" />
+          </div>
+        </div>
+
+        <!-- Vista de tabla para escritorio / tarjetas limpias para móvil -->
+        <div class="overflow-x-auto -mx-4 sm:mx-0">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 pl-4 sm:pl-2 pr-2">Fecha</th>
+                <th class="py-2.5 px-2">Descripción</th>
+                <th class="py-2.5 px-2 hidden sm:table-cell">Categoría</th>
+                <th class="py-2.5 px-2 text-right">Monto</th>
+                <th class="py-2.5 pl-2 pr-4 sm:pr-2 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="expensesTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Filas generadas dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Estado vacío -->
+        <div id="emptyState" class="hidden py-10 text-center space-y-2">
+          <div class="text-3xl">🧾</div>
+          <p class="text-sm font-medium text-slate-700">No hay gastos para mostrar en este filtro</p>
+          <p class="text-xs text-slate-400">Cargá un gasto arriba o probá cambiar el período seleccionado.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Pie de página discreto -->
+  <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 border-t border-slate-200/70 mt-8">
+    <span>Tus datos se guardan localmente en este dispositivo (localStorage).</span>
+    <span id="privacyStatusFooter">Modo privacidad: desactivado</span>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: EDITAR GASTO                                                 -->
+  <!-- ===================================================================== -->
+  <div id="modalEdit" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="modalEditTitle">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modalEditTitle" class="text-base font-bold text-slate-900">Editar movimiento</h3>
+        <button type="button" onclick="closeModal('modalEdit')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">✕</button>
+      </div>
+      <form id="editExpenseForm" class="space-y-3">
+        <input type="hidden" id="editId" />
+        <div>
+          <label for="editDate" class="block text-xs font-medium text-slate-600 mb-1">Fecha</label>
+          <input type="date" id="editDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="editDesc" class="block text-xs font-medium text-slate-600 mb-1">Descripción</label>
+          <input type="text" id="editDesc" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="editAmount" class="block text-xs font-medium text-slate-600 mb-1">Monto ($)</label>
+          <input type="number" id="editAmount" step="0.01" min="0.01" required inputmode="decimal" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+        </div>
+        <div>
+          <label for="editCategory" class="block text-xs font-medium text-slate-600 mb-1">Categoría</label>
+          <select id="editCategory" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modalEdit')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: CONFIRMAR ELIMINACIÓN (Sin usar window.confirm)              -->
+  <!-- ===================================================================== -->
+  <div id="modalConfirmDelete" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="modalDeleteTitle">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+      <h3 id="modalDeleteTitle" class="text-base font-bold text-slate-900">¿Eliminar este gasto?</h3>
+      <p id="deleteConfirmText" class="text-sm text-slate-600">Esta acción no se puede deshacer.</p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('modalConfirmDelete')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
+        <button type="button" id="btnConfirmDeleteAction" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: GESTOR DE CATEGORÍAS                                         -->
+  <!-- ===================================================================== -->
+  <div id="modalCategories" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="modalCatTitle">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modalCatTitle" class="text-base font-bold text-slate-900">Gestionar categorías</h3>
+        <button type="button" onclick="closeModal('modalCategories')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">✕</button>
+      </div>
+
+      <!-- Formulario para nueva categoría -->
+      <form id="newCategoryForm" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <p class="text-xs font-semibold text-slate-700">Nueva categoría personalizada</p>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-6">
+            <label for="newCatName" class="block text-[11px] font-medium text-slate-500 mb-1">Nombre</label>
+            <input type="text" id="newCatName" placeholder="Ej: Mascotas, Educación..." required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="newCatIcon" class="block text-[11px] font-medium text-slate-500 mb-1">Ícono</label>
+            <select id="newCatIcon" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm">
+              <option value="🐾">🐾 Mascotas</option>
+              <option value="📚">📚 Estudio</option>
+              <option value="👕">👕 Ropa</option>
+              <option value="💻">💻 Tech</option>
+              <option value="🎁">🎁 Regalos</option>
+              <option value="✈️">✈️ Viajes</option>
+              <option value="🏋️">🏋️ Deporte</option>
+              <option value="☕">☕ Café</option>
+              <option value="🔧">🔧 Taller</option>
+              <option value="📌">📌 Otro</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label for="newCatColor" class="block text-[11px] font-medium text-slate-500 mb-1">Color</label>
+            <input type="color" id="newCatColor" value="#6366f1" class="w-full h-[38px] rounded-xl border border-slate-300 bg-white p-1 cursor-pointer" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">
+          + Crear categoría
+        </button>
+      </form>
+
+      <!-- Listado de categorías existentes -->
+      <div class="space-y-2">
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Categorías activas</p>
+        <div id="categoriesManagerList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: DATOS, RESPALDO JSON, CSV Y EJEMPLOS                         -->
+  <!-- ===================================================================== -->
+  <div id="modalData" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="modalDataTitle">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modalDataTitle" class="text-base font-bold text-slate-900">Respaldo y gestión de datos</h3>
+        <button type="button" onclick="closeModal('modalData')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-2.5">
+        <button type="button" onclick="exportJSON()" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-left transition cursor-pointer">
+          <div>
+            <p class="text-sm font-semibold text-slate-800">Exportar respaldo JSON</p>
+            <p class="text-xs text-slate-500">Descargá todos tus gastos y categorías para guardar o pasar al celular.</p>
+          </div>
+          <span class="text-lg">📤</span>
+        </button>
+
+        <label class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-left transition cursor-pointer">
+          <div>
+            <p class="text-sm font-semibold text-slate-800">Importar respaldo JSON</p>
+            <p class="text-xs text-slate-500">Restaurá datos desde un archivo .json exportado previamente.</p>
+          </div>
+          <span class="text-lg">📥</span>
+          <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
+        </label>
+
+        <button type="button" onclick="exportCSV()" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-left transition cursor-pointer">
+          <div>
+            <p class="text-sm font-semibold text-slate-800">Descargar planilla CSV</p>
+            <p class="text-xs text-slate-500">Ideal para abrir en Excel, Google Sheets o LibreOffice Calc.</p>
+          </div>
+          <span class="text-lg">📊</span>
+        </button>
+
+        <hr class="border-slate-200 my-2" />
+
+        <button type="button" onclick="loadSampleData()" class="w-full flex items-center justify-between p-3 rounded-xl border border-indigo-100 bg-indigo-50/60 hover:bg-indigo-50 text-left transition cursor-pointer">
+          <div>
+            <p class="text-sm font-semibold text-indigo-900">Cargar gastos de ejemplo</p>
+            <p class="text-xs text-indigo-700/80">Agrega movimientos de prueba para explorar los gráficos y filtros.</p>
+          </div>
+          <span class="text-lg">✨</span>
+        </button>
+
+        <button type="button" onclick="requestClearAllData()" class="w-full flex items-center justify-between p-3 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-50 text-left transition cursor-pointer">
+          <div>
+            <p class="text-sm font-semibold text-rose-700">Borrar todos los gastos</p>
+            <p class="text-xs text-rose-600/80">Vacía el historial local de movimientos.</p>
+          </div>
+          <span class="text-lg">🗑️</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de mensajes Toast (reemplaza alert()) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE LA APLICACIÓN (JAVASCRIPT)                                  -->
+  <!-- ===================================================================== -->
+  <script>
+    // Claves de almacenamiento en localStorage
+    const STORAGE_KEYS = {
+      EXPENSES: 'hoja_cuentas_expenses_v1',
+      CATEGORIES: 'hoja_cuentas_categories_v1',
+      PRIVACY_MODE: 'hoja_cuentas_privacy_mode_v1',
+    };
+
+    // 7 Categorías base predefinidas
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat_super', name: 'Supermercado', icon: '🛒', color: '#10b981', isDefault: true },
+      { id: 'cat_transporte', name: 'Transporte', icon: '🚌', color: '#3b82f6', isDefault: true },
+      { id: 'cat_servicios', name: 'Servicios', icon: '💡', color: '#f59e0b', isDefault: true },
+      { id: 'cat_ocio', name: 'Salidas / Ocio', icon: '🍿', color: '#ec4899', isDefault: true },
+      { id: 'cat_hogar', name: 'Hogar', icon: '🏠', color: '#8b5cf6', isDefault: true },
+      { id: 'cat_salud', name: 'Salud', icon: '🩺', color: '#ef4444', isDefault: true },
+      { id: 'cat_otros', name: 'Otros', icon: '📦', color: '#64748b', isDefault: true },
+    ];
+
+    // Estado global en memoria
+    let state = {
+      expenses: [],
+      categories: [],
+      privacyMode: false,
+      filters: {
+        search: '',
+        period: 'thisMonth',
+        category: 'all',
+        dateFrom: '',
+        dateTo: '',
+      },
+      pendingDeleteAction: null,
+    };
+
+    // Formateador de moneda local (Peso Argentino / formato estándar con separador de miles)
+    const currencyFormatter = new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+    /**
+     * Formatea un valor numérico respetando el estado del Modo Privacidad.
+     * Si privacyMode está activo, devuelve una máscara uniforme.
+     */
+    function formatMoney(amount) {
+      if (state.privacyMode) {
+        return '$ ••••••';
+      }
+      return currencyFormatter.format(Number(amount) || 0);
+    }
+
+    /**
+     * Obtiene la fecha local actual en formato YYYY-MM-DD (sin desfase UTC).
+     */
+    function getTodayLocalISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    /**
+     * Carga el estado inicial desde localStorage con manejo de errores.
+     */
+    function loadState() {
+      try {
+        const savedCats = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
+        state.categories = savedCats ? JSON.parse(savedCats) : [...DEFAULT_CATEGORIES];
+        if (!Array.isArray(state.categories) || state.categories.length === 0) {
+          state.categories = [...DEFAULT_CATEGORIES];
+        }
+
+        const savedExpenses = localStorage.getItem(STORAGE_KEYS.EXPENSES);
+        state.expenses = savedExpenses ? JSON.parse(savedExpenses) : [];
+        if (!Array.isArray(state.expenses)) {
+          state.expenses = [];
+        }
+
+        const savedPrivacy = localStorage.getItem(STORAGE_KEYS.PRIVACY_MODE);
+        state.privacyMode = savedPrivacy === 'true';
+      } catch (err) {
+        console.error('Error al leer localStorage:', err);
+        state.categories = [...DEFAULT_CATEGORIES];
+        state.expenses = [];
+        state.privacyMode = false;
+      }
+    }
+
+    /**
+     * Persiste gastos y categorías en localStorage.
+     */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(state.expenses));
+        localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(state.categories));
+      } catch (err) {
+        showToast('No se pudo guardar en el almacenamiento local.', 'error');
+      }
+    }
+
+    /**
+     * Alterna el modo privacidad (ocultar / mostrar saldos) y guarda la preferencia.
+     */
+    function togglePrivacyMode() {
+      state.privacyMode = !state.privacyMode;
+      try {
+        localStorage.setItem(STORAGE_KEYS.PRIVACY_MODE, String(state.privacyMode));
+      } catch (err) {
+        console.error('No se pudo guardar preferencia de privacidad:', err);
+      }
+      updatePrivacyUI();
+      renderAll();
+    }
+
+    /**
+     * Sincroniza los botones, íconos y atributos ARIA del modo privacidad.
+     */
+    function updatePrivacyUI() {
+      const btn = document.getElementById('btnTogglePrivacy');
+      const iconOpen = document.getElementById('iconEyeOpen');
+      const iconClosed = document.getElementById('iconEyeClosed');
+      const label = document.getElementById('privacyBtnLabel');
+      const footerStatus = document.getElementById('privacyStatusFooter');
+
+      const miniOpens = document.querySelectorAll('.privacy-mini-icon-open');
+      const miniCloseds = document.querySelectorAll('.privacy-mini-icon-closed');
+
+      if (state.privacyMode) {
+        btn.setAttribute('aria-pressed', 'true');
+        btn.classList.add('border-amber-300', 'bg-amber-50/70', 'text-amber-900');
+        btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
+        iconOpen.classList.add('hidden');
+        iconClosed.classList.remove('hidden');
+        label.textContent = 'Mostrar saldos';
+        footerStatus.textContent = 'Modo privacidad: activado (montos ocultos)';
+
+        miniOpens.forEach(el => el.classList.add('hidden'));
+        miniCloseds.forEach(el => el.classList.remove('hidden'));
+      } else {
+        btn.setAttribute('aria-pressed', 'false');
+        btn.classList.remove('border-amber-300', 'bg-amber-50/70', 'text-amber-900');
+        btn.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
+        iconOpen.classList.remove('hidden');
+        iconClosed.classList.add('hidden');
+        label.textContent = 'Ocultar saldos';
+        footerStatus.textContent = 'Modo privacidad: desactivado';
+
+        miniOpens.forEach(el => el.classList.remove('hidden'));
+        miniCloseds.forEach(el => el.classList.add('hidden'));
+      }
+    }
+
+    /**
+     * Devuelve el objeto categoría por ID (con fallback a 'Otros').
+     */
+    function getCategoryById(id) {
+      return (
+        state.categories.find(c => c.id === id) ||
+        state.categories.find(c => c.id === 'cat_otros') || {
+          id: 'cat_otros',
+          name: 'Otros',
+          icon: '📦',
+          color: '#64748b',
+        }
+      );
+    }
+
+    /**
+     * Filtra los gastos según búsqueda, período y categoría.
+     */
+    function getFilteredExpenses() {
+      const todayStr = getTodayLocalISO();
+      const [y, m] = todayStr.split('-').map(Number);
+
+      // Límites para "Este mes" y "Mes pasado"
+      const thisMonthPrefix = `${y}-${String(m).padStart(2, '0')}`;
+      const prevMonthDate = new Date(y, m - 2, 1);
+      const lastMonthPrefix = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
+
+      // Límite para "Últimos 30 días"
+      const d30 = new Date();
+      d30.setDate(d30.getDate() - 30);
+      const last30Str = new Date(d30.getTime() - d30.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+
+      const searchTerm = state.filters.search.trim().toLowerCase();
+
+      return state.expenses
+        .filter(exp => {
+          // Filtro de categoría
+          if (state.filters.category !== 'all' && exp.categoryId !== state.filters.category) {
+            return false;
+          }
+
+          // Filtro de texto
+          if (searchTerm && !exp.description.toLowerCase().includes(searchTerm)) {
+            return false;
+          }
+
+          // Filtro de período
+          const p = state.filters.period;
+          if (p === 'thisMonth' && !exp.date.startsWith(thisMonthPrefix)) return false;
+          if (p === 'lastMonth' && !exp.date.startsWith(lastMonthPrefix)) return false;
+          if (p === 'last30' && exp.date < last30Str) return false;
+          if (p === 'custom') {
+            if (state.filters.dateFrom && exp.date < state.filters.dateFrom) return false;
+            if (state.filters.dateTo && exp.date > state.filters.dateTo) return false;
+          }
+
+          return true;
+        })
+        .sort((a, b) => {
+          // Ordenar por fecha descendente y luego por creación descendente
+          if (b.date !== a.date) return b.date.localeCompare(a.date);
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+    }
+
+    /**
+     * Actualiza todos los selectores de categorías en la interfaz.
+     */
+    function renderCategorySelects() {
+      const inputCat = document.getElementById('inputCategory');
+      const editCat = document.getElementById('editCategory');
+      const filterCat = document.getElementById('filterCategory');
+
+      const currentInputVal = inputCat.value;
+      const currentFilterVal = state.filters.category;
+
+      const optionsHTML = state.categories
+        .map(c => `<option value="${c.id}">${c.icon} ${escapeHTML(c.name)}</option>`)
+        .join('');
+
+      inputCat.innerHTML = optionsHTML;
+      editCat.innerHTML = optionsHTML;
+      filterCat.innerHTML = `<option value="all">Todas las categorías</option>${optionsHTML}`;
+
+      if (currentInputVal && state.categories.some(c => c.id === currentInputVal)) {
+        inputCat.value = currentInputVal;
+      }
+      filterCat.value = currentFilterVal;
+    }
+
+    /**
+     * Renderiza las tarjetas superiores de resumen (KPIs).
+     */
+    function renderKPIs(filtered) {
+      const total = filtered.reduce((acc, item) => acc + Number(item.amount), 0);
+      const count = filtered.length;
+      const avg = count > 0 ? total / count : 0;
+
+      document.getElementById('kpiTotal').textContent = formatMoney(total);
+      document.getElementById('kpiCount').textContent = String(count);
+      document.getElementById('kpiAverage').textContent = formatMoney(avg);
+
+      const periodNames = {
+        thisMonth: 'Este mes',
+        lastMonth: 'Mes pasado',
+        last30: 'Últimos 30 días',
+        all: 'Todo el historial',
+        custom: 'Rango personalizado',
+      };
+      document.getElementById('kpiPeriodLabel').textContent = periodNames[state.filters.period] || '';
+
+      // Categoría principal
+      if (count === 0) {
+        document.getElementById('kpiTopCategory').textContent = '—';
+        document.getElementById('kpiTopCategorySub').textContent = 'Sin datos aún';
+      } else {
+        const byCat = {};
+        filtered.forEach(item => {
+          byCat[item.categoryId] = (byCat[item.categoryId] || 0) + Number(item.amount);
+        });
+        const topEntry = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+        const cat = getCategoryById(topEntry[0]);
+        const pct = total > 0 ? Math.round((topEntry[1] / total) * 100) : 0;
+
+        document.getElementById('kpiTopCategory').textContent = `${cat.icon} ${cat.name}`;
+        document.getElementById('kpiTopCategorySub').textContent = `${formatMoney(topEntry[1])} (${pct}%)`;
+      }
+    }
+
+    /**
+     * Renderiza el desglose interactivo por categoría.
+     */
+    function renderBreakdown(filtered) {
+      const container = document.getElementById('categoryBreakdownList');
+      const clearBtn = document.getElementById('btnClearCatFilter');
+
+      if (state.filters.category !== 'all') {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      // Calcular totales por categoría dentro del período/búsqueda actual (ignorando el filtro de categoría para poder navegar)
+      const periodSearchOnly = state.expenses.filter(exp => {
+        const prevCat = state.filters.category;
+        state.filters.category = 'all';
+        const pass = getFilteredExpenses().some(e => e.id === exp.id);
+        state.filters.category = prevCat;
+        return pass;
+      });
+
+      const grandTotal = periodSearchOnly.reduce((acc, item) => acc + Number(item.amount), 0);
+
+      if (periodSearchOnly.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Sin gastos registrados en este período.</p>`;
+        return;
+      }
+
+      const totalsMap = {};
+      periodSearchOnly.forEach(item => {
+        totalsMap[item.categoryId] = (totalsMap[item.categoryId] || 0) + Number(item.amount);
+      });
+
+      const sortedCategories = state.categories
+        .map(cat => ({
+          ...cat,
+          total: totalsMap[cat.id] || 0,
+        }))
+        .filter(cat => cat.total > 0)
+        .sort((a, b) => b.total - a.total);
+
+      container.innerHTML = sortedCategories
+        .map(cat => {
+          const pct = grandTotal > 0 ? (cat.total / grandTotal) * 100 : 0;
+          const isSelected = state.filters.category === cat.id;
+          return `
+            <button
+              type="button"
+              onclick="toggleCategoryFilter('${cat.id}')"
+              class="w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${
+                isSelected
+                  ? 'border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500'
+                  : 'border-slate-100 hover:border-slate-300 hover:bg-slate-50'
+              }"
+            >
+              <div class="flex items-center justify-between text-xs font-medium mb-1.5">
+                <span class="flex items-center gap-1.5 text-slate-800 truncate">
+                  <span>${cat.icon}</span>
+                  <span class="truncate">${escapeHTML(cat.name)}</span>
+                </span>
+                <span class="tabular-nums font-semibold text-slate-900 shrink-0 ml-2">
+                  ${formatMoney(cat.total)}
+                  <span class="text-[11px] font-normal text-slate-400 ml-0.5">(${Math.round(pct)}%)</span>
+                </span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  class="h-full rounded-full transition-all duration-300"
+                  style="width: ${Math.max(pct, 2)}%; background-color: ${cat.color};"
+                ></div>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Renderiza la tabla/lista de movimientos filtrados.
+     */
+    function renderTable(filtered) {
+      const tbody = document.getElementById('expensesTableBody');
+      const emptyState = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      tbody.innerHTML = filtered
+        .map(exp => {
+          const cat = getCategoryById(exp.categoryId);
+          const formattedDate = formatDisplayDate(exp.date);
+          return `
+            <tr class="hover:bg-slate-50/90 transition group">
+              <td class="py-3 pl-4 sm:pl-2 pr-2 whitespace-nowrap text-xs text-slate-500 tabular-nums">
+                ${formattedDate}
+              </td>
+              <td class="py-3 px-2">
+                <div class="font-medium text-slate-800 leading-snug">${escapeHTML(exp.description)}</div>
+                <!-- Etiqueta compacta de categoría visible solo en móvil -->
+                <div class="sm:hidden mt-1">
+                  <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    <span>${cat.icon}</span>
+                    <span>${escapeHTML(cat.name)}</span>
+                  </span>
+                </div>
+              </td>
+              <td class="py-3 px-2 hidden sm:table-cell whitespace-nowrap">
+                <span
+                  class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full"
+                  style="background-color: ${cat.color}18; color: ${cat.color};"
+                >
+                  <span>${cat.icon}</span>
+                  <span>${escapeHTML(cat.name)}</span>
+                </span>
+              </td>
+              <td class="py-3 px-2 text-right whitespace-nowrap font-semibold text-slate-900 tabular-nums">
+                ${formatMoney(exp.amount)}
+              </td>
+              <td class="py-3 pl-2 pr-4 sm:pr-2 text-right whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <button
+                    type="button"
+                    onclick="openEditModal('${exp.id}')"
+                    title="Editar gasto"
+                    aria-label="Editar ${escapeHTML(exp.description)}"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"
+                  >
+                    ✏️
+                  </button>
+                  <button
+                    type="button"
+                    onclick="requestDeleteExpense('${exp.id}')"
+                    title="Eliminar gasto"
+                    aria-label="Eliminar ${escapeHTML(exp.description)}"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                  >
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Renderiza la lista de categorías dentro del modal gestor.
+     */
+    function renderCategoriesManager() {
+      const list = document.getElementById('categoriesManagerList');
+      list.innerHTML = state.categories
+        .map(
+          cat => `
+          <div class="flex items-center justify-between px-3.5 py-2.5 bg-white text-sm">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${cat.color};"></span>
+              <span>${cat.icon}</span>
+              <span class="font-medium text-slate-800">${escapeHTML(cat.name)}</span>
+            </div>
+            ${
+              cat.isDefault
+                ? '<span class="text-[11px] text-slate-400">Base</span>'
+                : `<button type="button" onclick="deleteCategory('${cat.id}')" class="text-xs text-rose-600 hover:text-rose-800 font-medium cursor-pointer">Quitar</button>`
+            }
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    /**
+     * Función maestra de renderizado.
+     */
+    function renderAll() {
+      const filtered = getFilteredExpenses();
+      renderKPIs(filtered);
+      renderBreakdown(filtered);
+      renderTable(filtered);
+    }
+
+    // =========================================================================
+    // ACCIONES DE USUARIO (ALTA, EDICIÓN, BORRADO, FILTROS Y RESPALDO)
+    // =========================================================================
+
+    function handleQuickAdd(e) {
+      e.preventDefault();
+      const dateVal = document.getElementById('inputDate').value;
+      const descVal = document.getElementById('inputDesc').value.trim();
+      const amountVal = parseFloat(document.getElementById('inputAmount').value);
+      const catVal = document.getElementById('inputCategory').value;
+
+      if (!dateVal || !descVal || isNaN(amountVal) || amountVal <= 0) {
+        showToast('Completá descripción y un monto válido mayor a 0.', 'error');
+        return;
+      }
+
+      const newExpense = {
+        id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        date: dateVal,
+        description: descVal,
+        amount: Math.round(amountVal * 100) / 100,
+        categoryId: catVal,
+        createdAt: Date.now(),
+      };
+
+      state.expenses.unshift(newExpense);
+      saveState();
+      renderAll();
+
+      // Limpiar descripción y monto, conservando fecha y categoría, y devolver foco
+      document.getElementById('inputDesc').value = '';
+      document.getElementById('inputAmount').value = '';
+      document.getElementById('inputDesc').focus();
+
+      showToast('Gasto registrado', 'success');
+    }
+
+    function openEditModal(id) {
+      const exp = state.expenses.find(e => e.id === id);
+      if (!exp) return;
+
+      document.getElementById('editId').value = exp.id;
+      document.getElementById('editDate').value = exp.date;
+      document.getElementById('editDesc').value = exp.description;
+      document.getElementById('editAmount').value = exp.amount;
+      document.getElementById('editCategory').value = exp.categoryId;
+
+      openModal('modalEdit');
+    }
+
+    function handleEditSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const idx = state.expenses.findIndex(item => item.id === id);
+      if (idx === -1) return;
+
+      const amountVal = parseFloat(document.getElementById('editAmount').value);
+      if (isNaN(amountVal) || amountVal <= 0) {
+        showToast('Ingresá un monto válido.', 'error');
+        return;
+      }
+
+      state.expenses[idx] = {
+        ...state.expenses[idx],
+        date: document.getElementById('editDate').value,
+        description: document.getElementById('editDesc').value.trim(),
+        amount: Math.round(amountVal * 100) / 100,
+        categoryId: document.getElementById('editCategory').value,
+      };
+
+      saveState();
+      renderAll();
+      closeModal('modalEdit');
+      showToast('Movimiento actualizado', 'success');
+    }
+
+    function requestDeleteExpense(id) {
+      const exp = state.expenses.find(e => e.id === id);
+      if (!exp) return;
+
+      document.getElementById('modalDeleteTitle').textContent = '¿Eliminar este gasto?';
+      document.getElementById('deleteConfirmText').textContent = `Se eliminará "${exp.description}" (${formatMoney(exp.amount)}).`;
+      state.pendingDeleteAction = () => {
+        state.expenses = state.expenses.filter(item => item.id !== id);
+        saveState();
+        renderAll();
+        showToast('Gasto eliminado', 'info');
+      };
+      openModal('modalConfirmDelete');
+    }
+
+    function requestClearAllData() {
+      closeModal('modalData');
+      document.getElementById('modalDeleteTitle').textContent = '¿Borrar todos los movimientos?';
+      document.getElementById('deleteConfirmText').textContent = 'Se eliminarán todos los gastos guardados en este dispositivo.';
+      state.pendingDeleteAction = () => {
+        state.expenses = [];
+        saveState();
+        renderAll();
+        showToast('Historial vaciado', 'info');
+      };
+      openModal('modalConfirmDelete');
+    }
+
+    function handleCreateCategory(e) {
+      e.preventDefault();
+      const name = document.getElementById('newCatName').value.trim();
+      const icon = document.getElementById('newCatIcon').value;
+      const color = document.getElementById('newCatColor').value;
+
+      if (!name) return;
+
+      const newCat = {
+        id: 'cat_' + Date.now(),
+        name,
+        icon,
+        color,
+        isDefault: false,
+      };
+
+      state.categories.push(newCat);
+      saveState();
+      renderCategorySelects();
+      renderCategoriesManager();
+      renderAll();
+
+      document.getElementById('newCatName').value = '';
+      showToast(`Categoría "${name}" creada`, 'success');
+    }
+
+    function deleteCategory(id) {
+      // Reasignar gastos de esa categoría a "Otros"
+      state.expenses = state.expenses.map(exp =>
+        exp.categoryId === id ? { ...exp, categoryId: 'cat_otros' } : exp
+      );
+      state.categories = state.categories.filter(c => c.id !== id);
+      if (state.filters.category === id) {
+        state.filters.category = 'all';
+      }
+      saveState();
+      renderCategorySelects();
+      renderCategoriesManager();
+      renderAll();
+      showToast('Categoría eliminada (gastos movidos a Otros)', 'info');
+    }
+
+    function setCategoryFilter(catId) {
+      state.filters.category = catId;
+      document.getElementById('filterCategory').value = catId;
+      renderAll();
+    }
+
+    function toggleCategoryFilter(catId) {
+      setCategoryFilter(state.filters.category === catId ? 'all' : catId);
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN / IMPORTACIÓN Y DATOS DE EJEMPLO
+    // =========================================================================
+
+    function exportCSV() {
+      const filtered = getFilteredExpenses();
+      if (filtered.length === 0) {
+        showToast('No hay datos para exportar en el filtro actual.', 'error');
+        return;
+      }
+
+      const headers = ['Fecha', 'Descripcion', 'Categoria', 'Monto'];
+      const rows = filtered.map(exp => {
+        const cat = getCategoryById(exp.categoryId);
+        return [
+          exp.date,
+          `"${exp.description.replace(/"/g, '""')}"`,
+          `"${cat.name.replace(/"/g, '""')}"`,
+          exp.amount.toFixed(2),
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      downloadFile(csvContent, `hoja_de_cuentas_${getTodayLocalISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Archivo CSV descargado', 'success');
+    }
+
+    function exportJSON() {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        categories: state.categories,
+        expenses: state.expenses,
+      };
+      downloadFile(JSON.stringify(payload, null, 2), `respaldo_cuentas_${getTodayLocalISO()}.json`, 'application/json');
+      showToast('Respaldo JSON descargado', 'success');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data || !Array.isArray(data.expenses)) {
+            throw new Error('Formato inválido');
+          }
+          if (Array.isArray(data.categories) && data.categories.length > 0) {
+            state.categories = data.categories;
+          }
+          state.expenses = data.expenses;
+          saveState();
+          renderCategorySelects();
+          renderCategoriesManager();
+          renderAll();
+          closeModal('modalData');
+          showToast(`Se importaron ${state.expenses.length} movimientos`, 'success');
+        } catch (err) {
+          showToast('El archivo JSON no tiene un formato válido.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function loadSampleData() {
+      const today = new Date();
+      const formatOffsetDate = daysAgo => {
+        const d = new Date(today);
+        d.setDate(d.getDate() - daysAgo);
+        return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+      };
+
+      const samples = [
+        { description: 'Compra semanal supermercado', amount: 48500, categoryId: 'cat_super', daysAgo: 0 },
+        { description: 'Recarga tarjeta SUBE', amount: 8000, categoryId: 'cat_transporte', daysAgo: 1 },
+        { description: 'Factura Internet Fibra', amount: 26900, categoryId: 'cat_servicios', daysAgo: 2 },
+        { description: 'Cena pizza con amigos', amount: 19500, categoryId: 'cat_ocio', daysAgo: 4 },
+        { description: 'Farmacia analgésicos', amount: 11200, categoryId: 'cat_salud', daysAgo: 5 },
+        { description: 'Artículos de limpieza', amount: 15400, categoryId: 'cat_hogar', daysAgo: 7 },
+        { description: 'Verdulería y frutas', amount: 14800, categoryId: 'cat_super', daysAgo: 9 },
+      ];
+
+      samples.forEach((s, idx) => {
+        state.expenses.unshift({
+          id: 'sample_' + Date.now() + '_' + idx,
+          date: formatOffsetDate(s.daysAgo),
+          description: s.description,
+          amount: s.amount,
+          categoryId: s.categoryId,
+          createdAt: Date.now() - idx * 1000,
+        });
+      });
+
+      saveState();
+      renderAll();
+      closeModal('modalData');
+      showToast('Se cargaron 7 gastos de ejemplo', 'success');
+    }
+
+    // =========================================================================
+    // UTILIDADES DE INTERFAZ (MODALES, TOASTS, DESCARGAS, ESCAPE HTML)
+    // =========================================================================
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (id === 'modalCategories') renderCategoriesManager();
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-400',
+        info: 'bg-slate-800 text-white border-slate-600',
+      };
+      toast.className = `toast-enter px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg border-l-4 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 2800);
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function formatDisplayDate(isoDate) {
+      if (!isoDate || !isoDate.includes('-')) return isoDate;
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y.slice(2)}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN Y EVENTOS
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+
+      // Inicializar fecha de hoy y foco en descripción
+      document.getElementById('inputDate').value = getTodayLocalISO();
+      renderCategorySelects();
+      updatePrivacyUI();
+      renderAll();
+
+      // Listeners de formularios
+      document.getElementById('quickAddForm').addEventListener('submit', handleQuickAdd);
+      document.getElementById('editExpenseForm').addEventListener('submit', handleEditSubmit);
+      document.getElementById('newCategoryForm').addEventListener('submit', handleCreateCategory);
+
+      // Botón confirmar borrado en modal
+      document.getElementById('btnConfirmDeleteAction').addEventListener('click', () => {
+        if (typeof state.pendingDeleteAction === 'function') {
+          state.pendingDeleteAction();
+          state.pendingDeleteAction = null;
+        }
+        closeModal('modalConfirmDelete');
+      });
+
+      // Listeners de filtros
+      document.getElementById('filterSearch').addEventListener('input', e => {
+        state.filters.search = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('filterPeriod').addEventListener('change', e => {
+        state.filters.period = e.target.value;
+        const customBox = document.getElementById('customDateRangeBox');
+        if (e.target.value === 'custom') {
+          customBox.classList.remove('hidden');
+          customBox.classList.add('grid');
+        } else {
+          customBox.classList.add('hidden');
+          customBox.classList.remove('grid');
+        }
+        renderAll();
+      });
+
+      document.getElementById('filterCategory').addEventListener('change', e => {
+        state.filters.category = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('filterDateFrom').addEventListener('change', e => {
+        state.filters.dateFrom = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('filterDateTo').addEventListener('change', e => {
+        state.filters.dateTo = e.target.value;
+        renderAll();
+      });
+
+      // Cerrar modales al hacer clic fuera del cuadro o con Escape
+      ['modalEdit', 'modalConfirmDelete', 'modalCategories', 'modalData'].forEach(modalId => {
+        const el = document.getElementById(modalId);
+        el.addEventListener('click', e => {
+          if (e.target === el) closeModal(modalId);
+        });
+      });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          ['modalEdit', 'modalConfirmDelete', 'modalCategories', 'modalData'].forEach(closeModal);
+        }
+      });
+
+      // Foco inicial listo para tipear rápido en escritorio
+      if (window.innerWidth >= 768) {
+        document.getElementById('inputDesc').focus();
+      }
+    });
+  </script>
+</body>
+</html>
