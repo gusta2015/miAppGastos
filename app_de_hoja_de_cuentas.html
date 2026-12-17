@@ -276,11 +276,27 @@
           ></select>
         </div>
 
-        <!-- Botón Guardar -->
+        <!-- Medio de pago -->
         <div class="sm:col-span-2">
+          <label for="inputPaymentMethod" class="block text-xs font-medium text-slate-600 mb-1">Medio de pago</label>
+          <select
+            id="inputPaymentMethod"
+            required
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+          >
+            <option value="Efectivo">Efectivo</option>
+            <option value="Cuenta principal">Cuenta principal</option>
+            <option value="Cuenta secundaria">Cuenta secundaria</option>
+            <option value="Tarjeta">Tarjeta</option>
+            <option value="Otro" selected>Otro</option>
+          </select>
+        </div>
+
+        <!-- Botón Guardar -->
+        <div class="sm:col-span-12 flex justify-end">
           <button
             type="submit"
-            class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm py-2.5 px-4 shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+            class="w-full sm:w-auto rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm py-2.5 px-6 shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5"
           >
             <span>+ Agregar</span>
           </button>
@@ -376,7 +392,7 @@
         <!-- Barra de filtros -->
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <!-- Buscador por texto -->
-          <div class="sm:col-span-5 relative">
+          <div class="sm:col-span-4 relative">
             <input
               type="search"
               id="filterSearch"
@@ -389,7 +405,7 @@
           </div>
 
           <!-- Filtro por período -->
-          <div class="sm:col-span-4">
+          <div class="sm:col-span-3">
             <select
               id="filterPeriod"
               aria-label="Filtrar por período"
@@ -411,6 +427,22 @@
               class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="all">Todas las categorías</option>
+            </select>
+          </div>
+
+          <!-- Filtro por medio de pago -->
+          <div class="sm:col-span-2">
+            <select
+              id="filterPaymentMethod"
+              aria-label="Filtrar por medio de pago"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="all">Todos los medios</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Cuenta principal">Cuenta principal</option>
+              <option value="Cuenta secundaria">Cuenta secundaria</option>
+              <option value="Tarjeta">Tarjeta</option>
+              <option value="Otro">Otro</option>
             </select>
           </div>
         </div>
@@ -435,6 +467,7 @@
                 <th class="py-2.5 pl-4 sm:pl-2 pr-2">Fecha</th>
                 <th class="py-2.5 px-2">Descripción</th>
                 <th class="py-2.5 px-2 hidden sm:table-cell">Categoría</th>
+                <th class="py-2.5 px-2 hidden md:table-cell">Medio de pago</th>
                 <th class="py-2.5 px-2 text-right">Monto</th>
                 <th class="py-2.5 pl-2 pr-4 sm:pr-2 text-right">Acciones</th>
               </tr>
@@ -487,6 +520,16 @@
         <div>
           <label for="editCategory" class="block text-xs font-medium text-slate-600 mb-1">Categoría</label>
           <select id="editCategory" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></select>
+        </div>
+        <div>
+          <label for="editPaymentMethod" class="block text-xs font-medium text-slate-600 mb-1">Medio de pago</label>
+          <select id="editPaymentMethod" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            <option value="Efectivo">Efectivo</option>
+            <option value="Cuenta principal">Cuenta principal</option>
+            <option value="Cuenta secundaria">Cuenta secundaria</option>
+            <option value="Tarjeta">Tarjeta</option>
+            <option value="Otro">Otro</option>
+          </select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('modalEdit')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
@@ -633,6 +676,14 @@
       DARK_MODE: 'hoja_cuentas_theme_mode_v1',
     };
 
+    // Medios de pago permitidos y valor por defecto
+    const PAYMENT_METHODS = ['Efectivo', 'Cuenta principal', 'Cuenta secundaria', 'Tarjeta', 'Otro'];
+    const DEFAULT_PAYMENT_METHOD = 'Otro';
+
+    function getPaymentMethod(method) {
+      return PAYMENT_METHODS.includes(method) ? method : DEFAULT_PAYMENT_METHOD;
+    }
+
     // 7 Categorías base predefinidas
     const DEFAULT_CATEGORIES = [
       { id: 'cat_super', name: 'Supermercado', icon: '🛒', color: '#10b981', isDefault: true },
@@ -654,6 +705,7 @@
         search: '',
         period: 'thisMonth',
         category: 'all',
+        paymentMethod: 'all',
         dateFrom: '',
         dateTo: '',
       },
@@ -836,7 +888,7 @@
     }
 
     /**
-     * Filtra los gastos según búsqueda, período y categoría.
+     * Filtra los gastos según búsqueda, período, categoría y medio de pago.
      */
     function getFilteredExpenses() {
       const todayStr = getTodayLocalISO();
@@ -858,6 +910,11 @@
         .filter(exp => {
           // Filtro de categoría
           if (state.filters.category !== 'all' && exp.categoryId !== state.filters.category) {
+            return false;
+          }
+
+          // Filtro de medio de pago
+          if (state.filters.paymentMethod !== 'all' && getPaymentMethod(exp.paymentMethod) !== state.filters.paymentMethod) {
             return false;
           }
 
@@ -1045,6 +1102,7 @@
       tbody.innerHTML = filtered
         .map(exp => {
           const cat = getCategoryById(exp.categoryId);
+          const paymentMethod = getPaymentMethod(exp.paymentMethod);
           const formattedDate = formatDisplayDate(exp.date);
           return `
             <tr class="hover:bg-slate-50/90 transition group">
@@ -1053,11 +1111,14 @@
               </td>
               <td class="py-3 px-2">
                 <div class="font-medium text-slate-800 leading-snug">${escapeHTML(exp.description)}</div>
-                <!-- Etiqueta compacta de categoría visible solo en móvil -->
-                <div class="sm:hidden mt-1">
-                  <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                <!-- Etiqueta compacta de categoría y medio visible solo en móvil / tablet chica -->
+                <div class="md:hidden mt-1 flex flex-wrap items-center gap-1">
+                  <span class="sm:hidden inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                     <span>${cat.icon}</span>
                     <span>${escapeHTML(cat.name)}</span>
+                  </span>
+                  <span class="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                    ${escapeHTML(paymentMethod)}
                   </span>
                 </div>
               </td>
@@ -1069,6 +1130,9 @@
                   <span>${cat.icon}</span>
                   <span>${escapeHTML(cat.name)}</span>
                 </span>
+              </td>
+              <td class="py-3 px-2 hidden md:table-cell whitespace-nowrap text-xs text-slate-600">
+                ${escapeHTML(paymentMethod)}
               </td>
               <td class="py-3 px-2 text-right whitespace-nowrap font-semibold text-slate-900 tabular-nums">
                 ${formatMoney(exp.amount)}
@@ -1146,6 +1210,7 @@
       const descVal = document.getElementById('inputDesc').value.trim();
       const amountVal = parseFloat(document.getElementById('inputAmount').value);
       const catVal = document.getElementById('inputCategory').value;
+      const paymentMethodVal = getPaymentMethod(document.getElementById('inputPaymentMethod').value);
 
       if (!dateVal || !descVal || isNaN(amountVal) || amountVal <= 0) {
         showToast('Completá descripción y un monto válido mayor a 0.', 'error');
@@ -1158,6 +1223,7 @@
         description: descVal,
         amount: Math.round(amountVal * 100) / 100,
         categoryId: catVal,
+        paymentMethod: paymentMethodVal,
         createdAt: Date.now(),
       };
 
@@ -1182,6 +1248,7 @@
       document.getElementById('editDesc').value = exp.description;
       document.getElementById('editAmount').value = exp.amount;
       document.getElementById('editCategory').value = exp.categoryId;
+      document.getElementById('editPaymentMethod').value = getPaymentMethod(exp.paymentMethod);
 
       openModal('modalEdit');
     }
@@ -1204,6 +1271,7 @@
         description: document.getElementById('editDesc').value.trim(),
         amount: Math.round(amountVal * 100) / 100,
         categoryId: document.getElementById('editCategory').value,
+        paymentMethod: getPaymentMethod(document.getElementById('editPaymentMethod').value),
       };
 
       saveState();
@@ -1303,13 +1371,15 @@
         return;
       }
 
-      const headers = ['Fecha', 'Descripcion', 'Categoria', 'Monto'];
+      const headers = ['Fecha', 'Descripcion', 'Categoria', 'Medio de pago', 'Monto'];
       const rows = filtered.map(exp => {
         const cat = getCategoryById(exp.categoryId);
+        const paymentMethod = getPaymentMethod(exp.paymentMethod);
         return [
           exp.date,
           `"${exp.description.replace(/"/g, '""')}"`,
           `"${cat.name.replace(/"/g, '""')}"`,
+          `"${paymentMethod.replace(/"/g, '""')}"`,
           exp.amount.toFixed(2),
         ].join(',');
       });
@@ -1369,13 +1439,13 @@
       };
 
       const samples = [
-        { description: 'Compra semanal supermercado', amount: 48500, categoryId: 'cat_super', daysAgo: 0 },
-        { description: 'Recarga tarjeta SUBE', amount: 8000, categoryId: 'cat_transporte', daysAgo: 1 },
-        { description: 'Factura Internet Fibra', amount: 26900, categoryId: 'cat_servicios', daysAgo: 2 },
-        { description: 'Cena pizza con amigos', amount: 19500, categoryId: 'cat_ocio', daysAgo: 4 },
-        { description: 'Farmacia analgésicos', amount: 11200, categoryId: 'cat_salud', daysAgo: 5 },
-        { description: 'Artículos de limpieza', amount: 15400, categoryId: 'cat_hogar', daysAgo: 7 },
-        { description: 'Verdulería y frutas', amount: 14800, categoryId: 'cat_super', daysAgo: 9 },
+        { description: 'Compra semanal supermercado', amount: 48500, categoryId: 'cat_super', paymentMethod: 'Cuenta principal', daysAgo: 0 },
+        { description: 'Recarga tarjeta SUBE', amount: 8000, categoryId: 'cat_transporte', paymentMethod: 'Efectivo', daysAgo: 1 },
+        { description: 'Factura Internet Fibra', amount: 26900, categoryId: 'cat_servicios', paymentMethod: 'Cuenta principal', daysAgo: 2 },
+        { description: 'Cena pizza con amigos', amount: 19500, categoryId: 'cat_ocio', paymentMethod: 'Tarjeta', daysAgo: 4 },
+        { description: 'Farmacia analgésicos', amount: 11200, categoryId: 'cat_salud', paymentMethod: 'Cuenta secundaria', daysAgo: 5 },
+        { description: 'Artículos de limpieza', amount: 15400, categoryId: 'cat_hogar', paymentMethod: 'Efectivo', daysAgo: 7 },
+        { description: 'Verdulería y frutas', amount: 14800, categoryId: 'cat_super', paymentMethod: 'Otro', daysAgo: 9 },
       ];
 
       samples.forEach((s, idx) => {
@@ -1385,6 +1455,7 @@
           description: s.description,
           amount: s.amount,
           categoryId: s.categoryId,
+          paymentMethod: s.paymentMethod,
           createdAt: Date.now() - idx * 1000,
         });
       });
@@ -1505,6 +1576,11 @@
 
       document.getElementById('filterCategory').addEventListener('change', e => {
         state.filters.category = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('filterPaymentMethod').addEventListener('change', e => {
+        state.filters.paymentMethod = e.target.value;
         renderAll();
       });
 
